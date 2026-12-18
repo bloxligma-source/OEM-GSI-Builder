@@ -48,7 +48,8 @@ jobs:
           ROM_TYPE: ${{ github.event.inputs.rom_type }}
         run: |
           cd ErfanGSIs
-          sudo ./url2GSI.sh "$OTA_URL" "$ROM_TYPE" AB
+          sudo ./url2GSI.sh "$OTA_URL" "$ROM_TYPE" AB -m
+          df -h
           ls -lh output/
 
       - name: Compress output
