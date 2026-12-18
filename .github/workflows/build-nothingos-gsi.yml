@@ -27,9 +27,19 @@ jobs:
 
       - name: Clone ErfanGSIs
         run: |
-          git clone --recurse-submodules -b velan/stable \
+          git clone -b velan/stable \
             https://github.com/TrebleExperience/ErfanGSIs-TrebleExperience.git ErfanGSIs
           cd ErfanGSIs
+
+          # Init each submodule separately; skip any whose repo is gone
+          git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | while read -r p; do
+            echo "Submodule: $p"
+            git submodule update --init --depth 1 -- "$p" || echo "::warning::Skipped dead submodule $p"
+          done
+
+          # Placeholders for the dead vendor repos
+          mkdir -p vendor/google vendor/vndk
+
           sudo DEBIAN_FRONTEND=noninteractive bash setup.sh
 
       - name: Build AB GSI
