@@ -42,6 +42,23 @@ jobs:
 
           sudo DEBIAN_FRONTEND=noninteractive bash setup.sh
 
+      - name: Diagnose EROFS / mount support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils e2fsprogs
+          sudo modprobe erofs || echo "erofs module not loadable"
+          uname -r
+          echo "--- filesystems the kernel supports:"
+          grep -E 'erofs|ext4' /proc/filesystems || true
+          cd ErfanGSIs
+          echo "--- scripts containing the failing message:"
+          files=$(grep -rIl "Failed to mount" . --exclude-dir=.git || true)
+          echo "$files"
+          for f in $files; do
+            echo "=== $f"
+            sed -n '1,150p' "$f"
+          done
+
       - name: Build AB GSI
         env:
           OTA_URL: ${{ github.event.inputs.ota_url }}
@@ -51,6 +68,16 @@ jobs:
           sudo ./url2GSI.sh "$OTA_URL" "$ROM_TYPE" AB -m
           df -h
           ls -lh output/
+
+      - name: Inspect images after failure
+        if: failure()
+        run: |
+          cd ErfanGSIs
+          ls -lh working input 2>/dev/null | head -50
+          for f in working/*.img; do file "$f"; done 2>/dev/null || true
+          echo "--- kernel mount errors:"
+          sudo dmesg | tail -30 || true
+          df -h
 
       - name: Compress output
         run: |
